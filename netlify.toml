@@ -1,0 +1,19 @@
+# Note: To also disable the injected "Powered by Netlify" badge at the CDN edge,
+# go to Netlify Dashboard -> Project configuration -> General -> Powered by Netlify badge -> Off.
+[build]
+  command = "npm run build"
+  publish = "dist"
+
+[functions]
+  directory = "netlify/functions"
+  included_files = ["firebase-applet-config.json"]
+
+[[redirects]]
+  from = "/api/*"
+  to = "/.netlify/functions/api/:splat"
+  status = 200
+
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200

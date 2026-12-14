@@ -1,0 +1,721 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    --font-display: 'Cinzel', Georgia, serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+  }
+
+  html,
+  body,
+  #root {
+    height: 100%;
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    background-color: #081e4f;
+    color: #fffbeb;
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+    touch-action: manipulation;
+  }
+}
+
+/* Neutralize Netlify promotional badge / drawer overlays outside #root so corner dice remain clickable */
+body > :not(#root)[id*="netlify" i],
+body > :not(#root)[class*="netlify" i],
+body > :not(#root)[data-netlify-badge],
+body > :not(#root)[data-netlify-drawer],
+body > a[href*="netlify.com"],
+body > iframe[src*="netlify"],
+netlify-badge,
+#netlify-badge,
+#netlify-drawer,
+.netlify-badge,
+[data-netlify-badge],
+[data-netlify-drawer] {
+  display: none !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+  z-index: -1 !important;
+  width: 0 !important;
+  height: 0 !important;
+  overflow: hidden !important;
+}
+
+.font-royal {
+  font-family: var(--font-display);
+}
+
+.font-dice {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Rich royal blue damask backdrop matching classic royal tabletop look */
+.royal-damask-bg {
+  background-color: #0a2563;
+  background-image:
+    radial-gradient(circle at 50% 50%, rgba(36, 99, 219, 0.42) 0%, rgba(10, 37, 99, 0.25) 55%, rgba(4, 16, 48, 0.86) 100%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'%3E%3Cg fill='%231d4ed8' fill-opacity='0.22'%3E%3Cpath d='M60 10c8 12 18 18 18 28 0 8-8 14-18 14s-18-6-18-14c0-10 10-16 18-28zm0 100c-8-12-18-18-18-28 0-8 8-14 18-14s18 6 18 14c0 10-10 16-18 28zM10 60c12-8 18-18 28-18 8 0 14 8 14 18s-6 18-14 18c-10 0-16-10-28-18zm100 0c-12 8-18 18-28 18-8 0-14-8-14-18s6-18 14-18c10 0 16 10 28 18z'/%3E%3Ccircle cx='60' cy='60' r='9'/%3E%3Ccircle cx='0' cy='0' r='7'/%3E%3Ccircle cx='120' cy='0' r='7'/%3E%3Ccircle cx='0' cy='120' r='7'/%3E%3Ccircle cx='120' cy='120' r='7'/%3E%3Cpath d='M30 22c6 4 10 10 6 15-4 5-11 2-15-4 4-4 6-8 9-11zm60 0c-6 4-10 10-6 15 4 5 11 2 15-4-4-4-6-8-9-11zM30 98c6-4 10-10 6-15-4-5-11-2-15 4 4 4 6 8 9 11zm60 0c-6-4-10-10-6-15 4-5 11-2 15 4-4 4-6 8-9 11z'/%3E%3C/g%3E%3C/svg%3E");
+  background-size: 100% 100%, 116px 116px;
+}
+
+/* Ornate brushed gold metallic frame border with engraved filigree relief */
+.royal-gold-frame {
+  background-color: #c2851a;
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'%3E%3Cg fill='none' stroke='%2378350f' stroke-opacity='0.34' stroke-width='1.8'%3E%3Cpath d='M8 16c8-8 16-8 24 0s16 8 24 0M8 48c8-8 16-8 24 0s16 8 24 0'/%3E%3Ccircle cx='32' cy='32' r='10'/%3E%3Ccircle cx='32' cy='32' r='4' fill='%23fef08a' fill-opacity='0.35'/%3E%3Cpath d='M16 8c-8 8-8 16 0 24s8 16 0 24M48 8c-8 8-8 16 0 24s8 16 0 24'/%3E%3C/g%3E%3C/svg%3E"),
+    linear-gradient(135deg, #fde68a 0%, #d97706 24%, #fef08a 50%, #b45309 76%, #facc15 100%);
+  background-size: 48px 48px, 100% 100%;
+  box-shadow:
+    inset 0 0 0 2px #78350f,
+    inset 0 0 0 5px #fef08a,
+    inset 0 0 0 8px #92400e;
+}
+
+@keyframes dice-tumble-3d {
+  0% {
+    transform: translate3d(0px, -2px, 0px) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(1.04);
+  }
+  18% {
+    transform: translate3d(-2px, -13px, 14px) rotateX(210deg) rotateY(165deg) rotateZ(95deg) scale(1.14);
+  }
+  44% {
+    transform: translate3d(2px, 2px, 4px) rotateX(415deg) rotateY(350deg) rotateZ(195deg) scale(0.95);
+  }
+  66% {
+    transform: translate3d(-1px, -7px, 10px) rotateX(585deg) rotateY(540deg) rotateZ(285deg) scale(1.08);
+  }
+  84% {
+    transform: translate3d(0px, 1px, 2px) rotateX(695deg) rotateY(695deg) rotateZ(346deg) scale(0.98);
+  }
+  100% {
+    transform: translate3d(0px, 0px, 0px) rotateX(720deg) rotateY(720deg) rotateZ(360deg) scale(1);
+  }
+}
+
+@keyframes dice-land-pop {
+  0% {
+    transform: scale(1.1) translateY(-2px);
+  }
+  45% {
+    transform: scale(0.95) translateY(1px);
+  }
+  75% {
+    transform: scale(1.03) translateY(-1px);
+  }
+  100% {
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes token-ready-pulse {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 0.95;
+  }
+  50% {
+    transform: scale(1.12);
+    opacity: 0.72;
+  }
+}
+
+.animate-dice-roll {
+  animation: dice-tumble-3d 460ms cubic-bezier(0.22, 1, 0.36, 1) 1 forwards;
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+
+@keyframes dice-final-reveal {
+  0% {
+    transform: scale(0.95);
+  }
+  40% {
+    transform: scale(1.16);
+  }
+  75% {
+    transform: scale(1.04);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+.animate-dice-final-reveal {
+  animation: dice-final-reveal 190ms cubic-bezier(0.16, 1, 0.3, 1) 1 forwards;
+  will-change: transform;
+}
+
+.animate-dice-land {
+  animation: dice-land-pop 280ms cubic-bezier(0.16, 1, 0.3, 1) 1;
+}
+
+.animate-token-ready {
+  transform-origin: 0px 6px;
+  animation: token-ready-pulse 900ms cubic-bezier(0.16, 1, 0.3, 1) infinite;
+  will-change: transform, opacity;
+}
+
+@keyframes dice-shadow-roll {
+  0% {
+    transform: scale(0.96);
+    opacity: 0.58;
+  }
+  20% {
+    transform: scale(0.62);
+    opacity: 0.25;
+  }
+  45% {
+    transform: scale(1.06);
+    opacity: 0.68;
+  }
+  70% {
+    transform: scale(0.72);
+    opacity: 0.34;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 0.56;
+  }
+}
+
+.animate-dice-shadow-roll {
+  animation: dice-shadow-roll 460ms cubic-bezier(0.22, 1, 0.36, 1) 1 forwards;
+  will-change: transform, opacity;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-dice-roll,
+  .animate-dice-shadow-roll,
+  .animate-dice-final-reveal,
+  .animate-dice-land,
+  .animate-token-ready {
+    animation: none;
+  }
+}
+
+/* ==========================================================================
+   Cinematic Opening Screen Animations (Compositor-Only)
+   ========================================================================== */
+
+@keyframes intro-fade-in {
+  0% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+@keyframes intro-ray-spin {
+  0% {
+    transform: translate(-50%, -50%) rotate(0deg) scale(1);
+    opacity: 0.28;
+  }
+  50% {
+    transform: translate(-50%, -50%) rotate(180deg) scale(1.06);
+    opacity: 0.42;
+  }
+  100% {
+    transform: translate(-50%, -50%) rotate(360deg) scale(1);
+    opacity: 0.28;
+  }
+}
+
+@keyframes intro-particle-float {
+  0% {
+    transform: translate3d(0, 24px, 0) scale(0.45);
+    opacity: 0;
+  }
+  18% {
+    opacity: 0.85;
+  }
+  80% {
+    opacity: 0.65;
+  }
+  100% {
+    transform: translate3d(var(--drift-x, 12px), -110px, 0) scale(1.05);
+    opacity: 0;
+  }
+}
+
+@keyframes intro-token-enter {
+  0% {
+    transform: translate3d(var(--enter-x, 0px), var(--enter-y, 40px), 0) scale(0.4) rotate(var(--enter-rot, -18deg));
+    opacity: 0;
+  }
+  70% {
+    transform: translate3d(0, -4px, 0) scale(1.06) rotate(2deg);
+    opacity: 1;
+  }
+  100% {
+    transform: translate3d(0, 0, 0) scale(1) rotate(0deg);
+    opacity: 1;
+  }
+}
+
+@keyframes intro-token-float {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -7px, 0);
+  }
+}
+
+@keyframes intro-dice-roll-in {
+  0% {
+    transform: translate3d(-90px, -150px, 0) scale(0.35) rotateX(-380deg) rotateY(-420deg) rotateZ(-140deg);
+    opacity: 0;
+  }
+  28% {
+    opacity: 1;
+  }
+  54% {
+    transform: translate3d(10px, 10px, 0) scale(1.04) rotateX(-130deg) rotateY(-120deg) rotateZ(-22deg);
+    opacity: 1;
+  }
+  72% {
+    transform: translate3d(-4px, -24px, 0) scale(1.08) rotateX(-55deg) rotateY(-10deg) rotateZ(12deg);
+  }
+  86% {
+    transform: translate3d(0, 4px, 0) scale(0.95) rotateX(-24deg) rotateY(22deg) rotateZ(-4deg);
+  }
+  100% {
+    transform: translate3d(0, 0, 0) scale(1) rotateX(-20deg) rotateY(30deg) rotateZ(0deg);
+    opacity: 1;
+  }
+}
+
+@keyframes intro-dice-shadow {
+  0% {
+    transform: scale(0.3);
+    opacity: 0;
+  }
+  54% {
+    transform: scale(1.12);
+    opacity: 0.62;
+  }
+  72% {
+    transform: scale(0.72);
+    opacity: 0.34;
+  }
+  86% {
+    transform: scale(1.06);
+    opacity: 0.58;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 0.52;
+  }
+}
+
+@keyframes intro-title-reveal {
+  0% {
+    transform: translate3d(0, 20px, 0) scale(0.84);
+    opacity: 0;
+  }
+  65% {
+    transform: translate3d(0, -2px, 0) scale(1.03);
+    opacity: 1;
+  }
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes intro-shine-sweep {
+  0% {
+    transform: translateX(-140%) skewX(-22deg);
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.85;
+  }
+  75% {
+    opacity: 0.85;
+  }
+  100% {
+    transform: translateX(220%) skewX(-22deg);
+    opacity: 0;
+  }
+}
+
+@keyframes intro-tagline-reveal {
+  0% {
+    transform: translate3d(0, 12px, 0);
+    opacity: 0;
+  }
+  100% {
+    transform: translate3d(0, 0, 0);
+    opacity: 1;
+  }
+}
+
+@keyframes intro-cta-reveal {
+  0% {
+    transform: translate3d(0, 18px, 0) scale(0.9);
+    opacity: 0;
+  }
+  70% {
+    transform: translate3d(0, -2px, 0) scale(1.03);
+    opacity: 1;
+  }
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes intro-cta-pulse {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.025);
+  }
+}
+
+.intro-backdrop-enter {
+  animation: intro-fade-in 480ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.intro-rays {
+  animation: intro-ray-spin 28s linear infinite;
+}
+
+.intro-particle {
+  animation: intro-particle-float var(--dur, 5.5s) ease-in-out var(--delay, 0s) infinite;
+}
+
+.intro-token-enter {
+  animation: intro-token-enter 680ms cubic-bezier(0.16, 1, 0.3, 1) var(--enter-delay, 420ms) both;
+}
+
+.intro-token-float {
+  animation: intro-token-float 3.2s ease-in-out var(--float-delay, 1.1s) infinite;
+}
+
+.intro-dice-scene {
+  perspective: 720px;
+}
+
+.intro-dice-cube {
+  transform-style: preserve-3d;
+  animation: intro-dice-roll-in 1050ms cubic-bezier(0.22, 1, 0.36, 1) 760ms both;
+}
+
+.intro-dice-shadow {
+  animation: intro-dice-shadow 1050ms cubic-bezier(0.22, 1, 0.36, 1) 760ms both;
+}
+
+.intro-title-enter {
+  animation: intro-title-reveal 640ms cubic-bezier(0.16, 1, 0.3, 1) 1420ms both;
+}
+
+.intro-title-shine {
+  animation: intro-shine-sweep 1150ms cubic-bezier(0.4, 0, 0.2, 1) 1780ms 1 both;
+}
+
+.intro-tagline-enter {
+  animation: intro-tagline-reveal 520ms cubic-bezier(0.16, 1, 0.3, 1) 1820ms both;
+}
+
+.intro-cta-enter {
+  animation: intro-cta-reveal 520ms cubic-bezier(0.16, 1, 0.3, 1) 2120ms both;
+}
+
+.intro-cta-glow {
+  filter: drop-shadow(0 6px 20px rgba(245, 158, 11, 0.55));
+  animation: intro-cta-pulse 2.4s ease-in-out 2650ms infinite;
+  will-change: transform;
+}
+
+.intro-btn-sheen {
+  animation: intro-shine-sweep 2.8s ease-in-out 2700ms infinite;
+}
+
+/* 3D Golden Title Styling */
+.intro-title-3d-fill {
+  background: linear-gradient(
+    180deg,
+    #fffbeb 0%,
+    #fef08a 22%,
+    #facc15 48%,
+    #d97706 78%,
+    #92400e 100%
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.intro-title-3d-depth {
+  color: #451a03;
+  text-shadow:
+    0 1px 0 #78350f,
+    0 2px 0 #5c2408,
+    0 3px 0 #451a03,
+    0 4px 0 #2e1002,
+    0 8px 18px rgba(0, 0, 0, 0.78),
+    0 0 28px rgba(250, 204, 21, 0.35);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .intro-backdrop-enter,
+  .intro-rays,
+  .intro-particle,
+  .intro-token-enter,
+  .intro-token-float,
+  .intro-dice-cube,
+  .intro-dice-shadow,
+  .intro-title-enter,
+  .intro-title-shine,
+  .intro-tagline-enter,
+  .intro-cta-enter,
+  .intro-cta-glow,
+  .intro-btn-sheen {
+    animation: none !important;
+    opacity: 1 !important;
+  }
+
+  .intro-dice-cube {
+    transform: rotateX(-20deg) rotateY(30deg) !important;
+  }
+
+  .intro-particle {
+    opacity: 0.45 !important;
+  }
+}
+
+/* ==========================================================================
+   Victory Celebration Animations (Lightweight Compositor-Only)
+   ========================================================================== */
+
+@keyframes victory-backdrop-in {
+  0% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+@keyframes victory-card-in {
+  0% {
+    transform: translate3d(0, 22px, 0) scale(0.86);
+    opacity: 0;
+  }
+  65% {
+    transform: translate3d(0, -3px, 0) scale(1.02);
+    opacity: 1;
+  }
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes victory-trophy-bounce {
+  0% {
+    transform: translate3d(0, 18px, 0) scale(0.35) rotate(-10deg);
+    opacity: 0;
+  }
+  50% {
+    transform: translate3d(0, -10px, 0) scale(1.14) rotate(5deg);
+    opacity: 1;
+  }
+  72% {
+    transform: translate3d(0, 3px, 0) scale(0.95) rotate(-3deg);
+  }
+  88% {
+    transform: translate3d(0, -2px, 0) scale(1.03) rotate(1deg);
+  }
+  100% {
+    transform: translate3d(0, 0, 0) scale(1) rotate(0deg);
+    opacity: 1;
+  }
+}
+
+@keyframes victory-trophy-aura {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 0.55;
+  }
+  50% {
+    transform: scale(1.16);
+    opacity: 0.9;
+  }
+}
+
+@keyframes victory-confetti-fall {
+  0% {
+    transform: translate3d(0, -20px, 0) rotate(0deg);
+    opacity: 0;
+  }
+  12% {
+    opacity: 0.95;
+  }
+  85% {
+    opacity: 0.85;
+  }
+  100% {
+    transform: translate3d(var(--cf-drift, 28px), 105vh, 0) rotate(var(--cf-rot, 540deg));
+    opacity: 0;
+  }
+}
+
+@keyframes victory-firework-burst {
+  0% {
+    transform: scale(0.18);
+    opacity: 0;
+  }
+  20% {
+    opacity: 1;
+  }
+  70% {
+    transform: scale(1.08);
+    opacity: 0.85;
+  }
+  100% {
+    transform: scale(1.38);
+    opacity: 0;
+  }
+}
+
+.victory-backdrop-enter {
+  animation: victory-backdrop-in 360ms cubic-bezier(0.16, 1, 0.3, 1) 1 both;
+}
+
+.victory-card-enter {
+  animation: victory-card-in 520ms cubic-bezier(0.16, 1, 0.3, 1) 80ms 1 both;
+}
+
+.victory-trophy-enter {
+  animation: victory-trophy-bounce 760ms cubic-bezier(0.16, 1, 0.3, 1) 200ms 1 both;
+}
+
+.victory-trophy-aura {
+  animation: victory-trophy-aura 2.2s ease-in-out 900ms infinite;
+}
+
+.victory-confetti-piece {
+  animation: victory-confetti-fall var(--cf-dur, 4.2s) linear var(--cf-delay, 0s) infinite;
+}
+
+.victory-firework-burst {
+  animation: victory-firework-burst 1.75s cubic-bezier(0.16, 1, 0.3, 1) var(--fw-delay, 0.2s) infinite;
+}
+
+
+/* Character-specific Victory Hero Animations (GPU Transform Only) */
+@keyframes victory-lion-trophy {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1) rotate(0deg);
+  }
+  25% {
+    transform: translate3d(0, -10px, 0) scale(1.07) rotate(-2deg);
+  }
+  55% {
+    transform: translate3d(0, -4px, 0) scale(1.03) rotate(2deg);
+  }
+  80% {
+    transform: translate3d(0, -7px, 0) scale(1.05) rotate(-1deg);
+  }
+}
+
+@keyframes victory-tiger-pounce {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1, 1) rotate(0deg);
+  }
+  20% {
+    transform: translate3d(0, 3px, 0) scale(1.06, 0.94) rotate(-2deg);
+  }
+  50% {
+    transform: translate3d(0, -14px, 0) scale(0.98, 1.07) rotate(3deg);
+  }
+  78% {
+    transform: translate3d(0, 1px, 0) scale(1.03, 0.97) rotate(-1deg);
+  }
+}
+
+@keyframes victory-horse-rear {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) rotate(0deg) scale(1);
+  }
+  30% {
+    transform: translate3d(0, -11px, 0) rotate(-10deg) scale(1.06);
+  }
+  60% {
+    transform: translate3d(2px, -4px, 0) rotate(4deg) scale(1.02);
+  }
+  82% {
+    transform: translate3d(0, -6px, 0) rotate(-5deg) scale(1.04);
+  }
+}
+
+@keyframes victory-elephant-trumpet {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1, 1);
+  }
+  28% {
+    transform: translate3d(0, -9px, 0) scale(1.04, 1.05) rotate(-3deg);
+  }
+  56% {
+    transform: translate3d(0, 2px, 0) scale(1.07, 0.95) rotate(2deg);
+  }
+  80% {
+    transform: translate3d(0, -5px, 0) scale(1.03, 1.03) rotate(-1deg);
+  }
+}
+
+.victory-lion-trophy {
+  animation: victory-lion-trophy 2.1s ease-in-out infinite;
+  will-change: transform;
+}
+
+.victory-tiger-pounce {
+  animation: victory-tiger-pounce 1.8s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+  will-change: transform;
+}
+
+.victory-horse-rear {
+  animation: victory-horse-rear 1.95s ease-in-out infinite;
+  will-change: transform;
+}
+
+.victory-elephant-trumpet {
+  animation: victory-elephant-trumpet 2.2s ease-in-out infinite;
+  will-change: transform;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .victory-backdrop-enter,
+  .victory-card-enter,
+  .victory-trophy-enter,
+  .victory-trophy-aura,
+  .victory-confetti-piece,
+  .victory-firework-burst,
+  .victory-lion-trophy,
+  .victory-tiger-pounce,
+  .victory-horse-rear,
+  .victory-elephant-trumpet {
+    animation: none !important;
+    opacity: 1 !important;
+  }
+
+  .victory-confetti-piece,
+  .victory-firework-burst {
+    display: none;
+  }
+}

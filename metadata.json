@@ -1,0 +1,6 @@
+{
+  "name": "Changa Po",
+  "description": "Four-player mobile tabletop Changa Po board game with custom 1/5/9 dice rules, token capturing, and portrait/landscape support.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

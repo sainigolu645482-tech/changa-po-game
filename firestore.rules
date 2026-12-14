@@ -1,0 +1,233 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidRoomCode(code) {
+      return code is string && code.size() == 6 && code.matches('^[A-Z2-9]{6}$');
+    }
+
+    function isValidGameRoom(data, roomCode) {
+      return data.keys().hasAll([
+          'code', 'hostUid', 'mode', 'playerCount', 'status',
+          'playerUids', 'players', 'seats', 'createdAt', 'updatedAt', 'expiresAt'
+        ]) &&
+        data.keys().hasOnly([
+          'code', 'hostUid', 'mode', 'playerCount', 'status',
+          'playerUids', 'players', 'seats', 'game', 'createdAt', 'updatedAt', 'expiresAt'
+        ]) &&
+        data.code is string && data.code == roomCode &&
+        isValidId(data.hostUid) &&
+        data.mode is string && (data.mode == 'friends' || data.mode == 'random') &&
+        data.playerCount is number && (data.playerCount == 2 || data.playerCount == 3 || data.playerCount == 4) &&
+        data.status is string && (data.status == 'waiting' || data.status == 'playing' || data.status == 'finished') &&
+        data.playerUids is list && data.playerUids.size() >= 1 && data.playerUids.size() <= data.playerCount &&
+        data.playerUids[0] is string &&
+        data.players is map && data.players.size() >= 1 && data.players.size() <= 4 &&
+        data.seats is map && data.seats.size() <= 4 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp &&
+        data.expiresAt is number &&
+        (!('game' in data) || data.game == null || (
+          data.game is map &&
+          data.game.keys().hasAll([
+            'activePlayerIndices', 'currentPlayerIndex', 'turnPhase',
+            'currentRoll', 'lastRolls', 'tokens', 'winnerIndex',
+            'turnReason', 'bonusKey', 'bonusValue', 'actionSeq', 'lastEvent'
+          ]) &&
+          data.game.keys().hasOnly([
+            'activePlayerIndices', 'currentPlayerIndex', 'turnPhase',
+            'currentRoll', 'lastRolls', 'tokens', 'winnerIndex',
+            'turnReason', 'bonusKey', 'bonusValue', 'actionSeq', 'lastEvent'
+          ]) &&
+          data.game.activePlayerIndices is list &&
+          data.game.activePlayerIndices.size() >= 2 && data.game.activePlayerIndices.size() <= 4 &&
+          data.game.currentPlayerIndex is number && data.game.currentPlayerIndex >= 0 && data.game.currentPlayerIndex <= 3 &&
+          data.game.turnPhase is string && (
+            data.game.turnPhase == 'IDLE_TO_ROLL' ||
+            data.game.turnPhase == 'SELECT_TOKEN' ||
+            data.game.turnPhase == 'NO_MOVES' ||
+            data.game.turnPhase == 'GAME_OVER'
+          ) &&
+          (data.game.currentRoll == null || (
+            data.game.currentRoll is number && (
+              data.game.currentRoll == 1 || data.game.currentRoll == 2 ||
+              data.game.currentRoll == 3 || data.game.currentRoll == 5 ||
+              data.game.currentRoll == 9
+            )
+          )) &&
+          data.game.lastRolls is map &&
+          data.game.tokens is map &&
+          data.game.actionSeq is number && data.game.actionSeq >= 0
+        ));
+    }
+
+    function isValidMatchmakingTicket(data, uid) {
+      return data.keys().hasAll(['uid', 'name', 'playerCount', 'status', 'createdAtMs', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['uid', 'name', 'playerCount', 'status', 'roomCode', 'matchedByUid', 'createdAtMs', 'createdAt', 'updatedAt']) &&
+        data.uid is string && data.uid == uid && isValidId(data.uid) &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 14 &&
+        data.playerCount is number && (data.playerCount == 2 || data.playerCount == 3 || data.playerCount == 4) &&
+        data.status is string && (data.status == 'searching' || data.status == 'matched') &&
+        (!('roomCode' in data) || data.roomCode == null || isValidRoomCode(data.roomCode)) &&
+        (!('matchedByUid' in data) || data.matchedByUid == null || isValidId(data.matchedByUid)) &&
+        data.createdAtMs is number &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    // Startup connectivity check only (no client writes allowed)
+    match /test/{docId} {
+      allow get: if isValidId(docId);
+      allow list, create, update, delete: if false;
+    }
+
+    // Multiplayer Game Rooms: only room participants can read/write active games
+    match /rooms/{roomCode} {
+      allow list: if false;
+
+      allow get: if isSignedIn() && isValidRoomCode(roomCode) && (
+        resource == null ||
+        request.auth.uid in existing().playerUids ||
+        existing().status == 'waiting'
+      );
+
+      allow create: if isSignedIn() && isValidRoomCode(roomCode) &&
+        isValidGameRoom(incoming(), roomCode) &&
+        incoming().hostUid == request.auth.uid &&
+        request.auth.uid in incoming().playerUids &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        (
+          (incoming().mode == 'friends' && incoming().status == 'waiting' && incoming().playerUids.size() == 1) ||
+          (incoming().mode == 'random' && incoming().status == 'playing' && incoming().playerUids.size() == incoming().playerCount && incoming().game != null && incoming().game.actionSeq == 0)
+        );
+
+      allow update: if isSignedIn() && isValidRoomCode(roomCode) &&
+        isValidGameRoom(incoming(), roomCode) &&
+        incoming().code == existing().code &&
+        incoming().mode == existing().mode &&
+        incoming().playerCount == existing().playerCount &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          // Action 1: New player joins an open waiting room
+          (
+            existing().status == 'waiting' &&
+            incoming().status == 'waiting' &&
+            incoming().hostUid == existing().hostUid &&
+            !(request.auth.uid in existing().playerUids) &&
+            request.auth.uid in incoming().playerUids &&
+            existing().playerUids.size() < existing().playerCount &&
+            incoming().playerUids.size() == existing().playerUids.size() + 1 &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['playerUids', 'players', 'seats', 'updatedAt', 'expiresAt'])
+          ) ||
+          // Action 2: Waiting room member switches color, toggles ready, updates presence, or leaves
+          (
+            existing().status == 'waiting' &&
+            incoming().status == 'waiting' &&
+            request.auth.uid in existing().playerUids &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['playerUids', 'players', 'seats', 'hostUid', 'updatedAt'])
+          ) ||
+          // Action 3: Host starts the waiting room match
+          (
+            existing().status == 'waiting' &&
+            incoming().status == 'playing' &&
+            existing().hostUid == request.auth.uid &&
+            incoming().hostUid == existing().hostUid &&
+            incoming().playerUids == existing().playerUids &&
+            existing().playerUids.size() == existing().playerCount &&
+            incoming().game != null &&
+            incoming().game.actionSeq == 0 &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'game', 'updatedAt', 'expiresAt'])
+          ) ||
+          // Action 4: Current-turn player executes dice roll, token move, no_moves, or victory
+          (
+            existing().status == 'playing' &&
+            (incoming().status == 'playing' || incoming().status == 'finished') &&
+            request.auth.uid in existing().playerUids &&
+            incoming().hostUid == existing().hostUid &&
+            incoming().playerUids == existing().playerUids &&
+            existing().seats[string(existing().game.currentPlayerIndex)] == request.auth.uid &&
+            incoming().game != null &&
+            incoming().game.actionSeq == existing().game.actionSeq + 1 &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['game', 'status', 'updatedAt'])
+          ) ||
+          // Action 5: Participant updates presence / connected state during or after match
+          (
+            (existing().status == 'playing' || existing().status == 'finished') &&
+            incoming().status == existing().status &&
+            request.auth.uid in existing().playerUids &&
+            incoming().hostUid == existing().hostUid &&
+            incoming().playerUids == existing().playerUids &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['players', 'updatedAt'])
+          )
+        );
+
+      allow delete: if isSignedIn() && isValidRoomCode(roomCode) &&
+        existing().hostUid == request.auth.uid &&
+        existing().status == 'waiting';
+    }
+
+    // Matchmaking queue for Random Players
+    match /matchmaking/{uid} {
+      allow get: if isSignedIn() && isValidId(uid) && (
+        resource == null ||
+        uid == request.auth.uid ||
+        existing().status == 'searching'
+      );
+
+      allow list: if isSignedIn() && existing().status == 'searching';
+
+      allow create: if isSignedIn() && isValidId(uid) &&
+        uid == request.auth.uid &&
+        isValidMatchmakingTicket(incoming(), uid) &&
+        incoming().status == 'searching' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isSignedIn() && isValidId(uid) &&
+        isValidMatchmakingTicket(incoming(), uid) &&
+        incoming().uid == existing().uid &&
+        incoming().playerCount == existing().playerCount &&
+        incoming().createdAtMs == existing().createdAtMs &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          // Ticket owner refreshes or updates own ticket
+          (
+            uid == request.auth.uid &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'roomCode', 'matchedByUid', 'name', 'updatedAt'])
+          ) ||
+          // Match leader assigns roomCode when forming a matched group
+          (
+            existing().status == 'searching' &&
+            incoming().status == 'matched' &&
+            incoming().matchedByUid == request.auth.uid &&
+            isValidRoomCode(incoming().roomCode) &&
+            existsAfter(/databases/$(database)/documents/rooms/$(incoming().roomCode)) &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'roomCode', 'matchedByUid', 'updatedAt'])
+          )
+        );
+
+      allow delete: if isSignedIn() && isValidId(uid) && uid == request.auth.uid;
+    }
+  }
+}
